@@ -253,6 +253,11 @@ class SokobanEditor:
         elif cell.entity == "player":
             self._draw_player(x1, y1, x2, y2, tag, cx, cy)
 
+        # ---- Layer 3: Box-on-target badge ----
+        # 箱子会盖住下层目标点，用右上角红点提示它正压在目标上。
+        if cell.terrain == "target" and cell.entity == "box":
+            self._draw_on_target_badge(x2, y1, tag)
+
         # ---- 网格线 ----
         self.canvas.create_line(x1, y1, x2, y1, fill="#cccccc", width=1, tags=(tag,))
         self.canvas.create_line(x1, y1, x1, y2, fill="#cccccc", width=1, tags=(tag,))
@@ -317,6 +322,15 @@ class SokobanEditor:
             cx + 6, y2 - 4,
             cx - 6, y2 - 4,
             fill="#1E90FF", outline="#000080", tags=(tag,)
+        )
+
+    def _draw_on_target_badge(self, x2, y1, tag):
+        """在位于目标点上的箱子右上角绘制红色小圆点。"""
+        r = 5
+        cx, cy = x2 - 8, y1 + 8
+        self.canvas.create_oval(
+            cx - r, cy - r, cx + r, cy + r,
+            fill="#DC143C", outline="white", width=1, tags=(tag,),
         )
 
     # ------------------------------------------------------------------

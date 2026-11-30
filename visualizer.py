@@ -275,6 +275,10 @@ class TkSokobanVisualizer:
         elif is_player:
             self._draw_player(x1, y1, x2, y2, cx, cy)
 
+        # Layer 3: box-on-target badge (the box covers the target underneath)
+        if is_box and is_target:
+            self._draw_on_target_badge(x2, y1)
+
         # Grid lines
         self.canvas.create_line(x1, y1, x2, y1, fill="#cccccc", width=1)
         self.canvas.create_line(x1, y1, x1, y2, fill="#cccccc", width=1)
@@ -364,6 +368,15 @@ class TkSokobanVisualizer:
             fill="#1E90FF", outline="#000080",
         )
 
+    def _draw_on_target_badge(self, x2, y1):
+        """Draw a small red dot at the top-right of a box standing on a target."""
+        r = 5
+        cx, cy = x2 - 8, y1 + 8
+        self.canvas.create_oval(
+            cx - r, cy - r, cx + r, cy + r,
+            fill="#DC143C", outline="white", width=1,
+        )
+
     # ------------------------------------------------------------------
     # GIF export — Pillow off-screen rendering
     # ------------------------------------------------------------------
@@ -420,6 +433,9 @@ class TkSokobanVisualizer:
                     self._draw_box_pil(draw, x1, y1, x2, y2, margin, cx, cy)
                 elif is_player:
                     self._draw_player_pil(draw, x1, y1, x2, y2, cx, cy)
+
+                if is_box and is_target:
+                    self._draw_on_target_badge_pil(draw, x2, y1)
 
                 # Grid lines
                 draw.line([(x1, y1), (x2, y1)], fill="#cccccc", width=1)
@@ -481,6 +497,14 @@ class TkSokobanVisualizer:
         draw.pieslice(
             [x1 + m, y1 + m, x1 + m + hl * 2, y1 + m + hl * 2],
             start=90, end=180, fill="white",
+        )
+
+    def _draw_on_target_badge_pil(self, draw: ImageDraw.ImageDraw, x2, y1):
+        r = 5
+        cx, cy = x2 - 8, y1 + 8
+        draw.ellipse(
+            [cx - r, cy - r, cx + r, cy + r],
+            fill="#DC143C", outline="white", width=1,
         )
 
     def _draw_player_pil(self, draw: ImageDraw.ImageDraw, x1, y1, x2, y2, cx, cy):

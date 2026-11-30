@@ -4,3 +4,4 @@ __pycache__/
 *.gif
 .claude/
 .venv/
+.DS_Store

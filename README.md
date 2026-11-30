@@ -9,6 +9,7 @@
 - [功能特性](#功能特性)
 - [安装依赖](#安装依赖)
 - [关卡文件格式](#关卡文件格式)
+- [生成关卡场景](#生成关卡场景)
 - [求解器使用](#求解器使用)
 - [关卡编辑器](#关卡编辑器)
 - [可视化风格](#可视化风格)
@@ -21,6 +22,7 @@
 ## 功能特性
 
 - **BFS 求解器**：自动寻找最短解，支持简单的 corner deadlock 剪枝。
+- **关卡生成器**：按参数 n 生成 1 个玩家、n 个箱子、n 个目标点的开放房间场景，箱子与目标之间无对应关系。
 - **图形化关卡编辑器**：通过 GUI 拖拽绘制关卡，无需手写文本文件。
 - **双模式可视化**：
   - `matplotlib` 模式：经典彩色矩阵动画，支持保存 GIF。
@@ -62,7 +64,34 @@ pip install matplotlib pillow numpy
 #####
 ```
 
-关卡文件存放在 `levels/` 目录下，项目自带 `level1.txt` ~ `level4.txt` 及 `level_irregular.txt` 供测试。
+关卡文件存放在 `levels/` 目录下，项目自带 `level1.txt` ~ `level8.txt` 及 `level_irregular.txt` 供测试。
+
+---
+
+## 生成关卡场景
+
+`generate_level.py` 用于生成一个开放房间场景：1 个玩家、n 个箱子、n 个目标点。箱子与目标点之间**没有对应关系**——求解器只比较箱子位置集合与目标位置集合，因此任意箱子都可以移动到任意目标点上。
+
+```bash
+# 默认生成 3 箱 3 目标，输出到终端
+python generate_level.py
+
+# 生成 4 箱 4 目标并写入文件
+python generate_level.py 4 -o my_level.txt
+```
+
+n=3 时生成的 `levels/level8.txt`：
+
+```text
+########
+# ...  #
+#      #
+#  $$$ #
+#   @  #
+########
+```
+
+> BFS 状态空间随箱子数量增长：n ≤ 4 通常很快，n = 5 约需十几秒，继续增大可能非常慢。
 
 ---
 
@@ -154,6 +183,7 @@ python editor.py
 编辑器采用**分层模型**（`terrain` + `entity`），组合状态自动叠加：
 - 在 Target 上放置 Player → 自动显示为 `+`
 - 在 Target 上放置 Box → 自动显示为 `*`
+- 位于 Target 上的 Box 会在箱子右上角显示一个红色小圆点徽标（箱子会盖住目标点，用徽标提示重叠状态）。
 - Player 具有唯一性：放置新 Player 时自动移除旧位置。
 
 ### 菜单功能
@@ -202,6 +232,7 @@ python editor.py
 - **Wall**：深灰色 3D 砖块，带高光与阴影。
 - **Target**：红色圆点，外圈浅红发光环。
 - **Box**：棕色圆角矩形，带十字捆扎带与左上角高光。
+- **Box on Target**：箱子右上角叠加红色小圆点徽标。
 - **Player**：蓝色简笔画小人（圆形头部 + 梯形身体）。
 - 支持播放/暂停/重置按钮，交互体验更好。
 - 支持导出为 GIF（与编辑器视觉风格统一）。
@@ -251,6 +282,7 @@ vis.save_gif("solution.gif")
 ├── visualizer.py     # matplotlib + tkinter 双模式可视化
 ├── utils.py          # 关卡解析、状态渲染工具函数
 ├── editor.py         # tkinter GUI 关卡编辑器
+├── generate_level.py # 开放房间关卡生成器（n 箱 n 目标）
 ├── levels/           # 示例关卡文件
 │   ├── level1.txt
 │   ├── level2.txt
@@ -259,6 +291,7 @@ vis.save_gif("solution.gif")
 │   ├── level5.txt
 │   ├── level6.txt
 │   ├── level7.txt
+│   ├── level8.txt
 │   └── level_irregular.txt
 └── README.md         # 本文件
 ```
@@ -292,10 +325,15 @@ Solver 使用 `(player_pos, frozenset(box_positions))` 作为状态。Player 的
 - `entity`: `none` / `player` / `box`
 - 导出时根据组合映射为经典字符：`#` `@` `$` `.` `*` `+` ` `
 
+### 关卡生成器
+
+`generate_level.py` 的 `build_level(n)` 生成一个 6 行开放房间：第 1 行是 n 个目标点，第 3 行是 n 个箱子（整体右移一格），第 4 行中央是玩家。由于求解器的胜利条件是 `boxes == targets` 的集合比较，箱子与目标之间不存在绑定关系，生成器也无需指定箱子到目标的映射。
+
 ---
 
 ## 已知限制
 
 - BFS 复杂度随箱子数量指数增长，大于 ~15x15 或大量箱子的关卡可能求解缓慢甚至耗尽内存。
+- `generate_level.py` 生成的场景在 n = 5 时求解约需十几秒，n 继续增大时可能非常慢。
 - Deadlock 检测仅识别 corner deadlocks，更复杂的 frozen-state deadlock 不会被检测。
 - 项目中没有 test suite、build system 或 linting configuration。
